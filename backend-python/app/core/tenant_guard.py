@@ -12,7 +12,7 @@ from app.core.sql_guard import (
 def inject_tenant_filter(
     sql: str,
     tenant_id: str,
-    table_tenant_flags: Mapping[str, bool],
+    table_access_types: Mapping[str, bool],
     dialect: str = "mysql",
 ) -> str:
     """
@@ -25,36 +25,37 @@ def inject_tenant_filter(
 
     暂不支持右连接、全连接、子查询和 CTE。
 
-    table_tenant_flags 必须来自可信的数据库元数据。
+    table_access_types 必须来自可信的数据库元数据。
     tenant_id 必须来自经过认证的用户上下文。
     """
 
     if not isinstance(tenant_id, str) or not tenant_id.strip():
         raise SQLGuardError("tenant_id 不能为空")
 
-    if not isinstance(table_tenant_flags, Mapping):
+    if not isinstance(table_access_types, Mapping):
         raise SQLGuardError("表租户隔离元数据格式错误")
 
-    if not table_tenant_flags:
+    if not table_access_types:
         raise SQLGuardError("缺少表租户隔离元数据")
 
     # 校验并规范化可信的表结构元数据
-    normalized_flags = {}
+    normalized_types = {}
 
-    for name, has_tenant in table_tenant_flags.items():
+    for name, access_type in table_access_types.items():
         if (
-            not isinstance(name, str)
-            or not name.strip()
-            or not isinstance(has_tenant, bool)
+                not isinstance(name, str)
+                or not name.strip()
+                or not isinstance(access_type, str)
+                or access_type not in ("TENANT", "GLOBAL")
         ):
-            raise SQLGuardError("表租户隔离元数据格式错误")
+            raise SQLGuardError("表访问类型元数据格式错误")
 
         key = name.strip().casefold()
 
-        if key in normalized_flags:
+        if key in normalized_types:
             raise SQLGuardError(f"表元数据存在重复名称：{name}")
 
-        normalized_flags[key] = has_tenant
+        normalized_types[key] = access_type
 
     # 先执行只读校验及最大行数限制
     safe_sql = validate_readonly_query(sql, dialect=dialect)
@@ -129,15 +130,15 @@ def inject_tenant_filter(
     for table in tables:
         table_key = table.name.casefold()
 
-        if table_key not in normalized_flags:
+        if table_key not in normalized_types:
             raise SQLGuardError(
                 f"缺少表 {table.name} 的租户隔离元数据"
             )
 
     tenant_value = tenant_id.strip()
 
-    # 为主表注入 WHERE 条件
-    if normalized_flags[root_table.name.casefold()]:
+    # 主表：只有 TENANT 类型才注入 WHERE 条件
+    if normalized_types[root_table.name.casefold()] == "TENANT":
         condition = exp.column(
             "tenant_id",
             table=root_table.alias_or_name,
@@ -145,11 +146,11 @@ def inject_tenant_filter(
 
         tree.where(condition, append=True, copy=False)
 
-    # 为每张 JOIN 表注入 ON 条件
+    # JOIN 表：只有 TENANT 类型才注入 ON 条件
     for join in joins:
         table = join.this
 
-        if not normalized_flags[table.name.casefold()]:
+        if normalized_types[table.name.casefold()] != "TENANT":
             continue
 
         condition = exp.column(
@@ -157,7 +158,6 @@ def inject_tenant_filter(
             table=table.alias_or_name,
         ).eq(exp.Literal.string(tenant_value))
 
-        # 保留原有 ON 逻辑，再通过 AND 限定租户
         join.set(
             "on",
             exp.and_(

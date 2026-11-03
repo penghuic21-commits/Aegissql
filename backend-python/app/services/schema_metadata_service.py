@@ -1,7 +1,5 @@
 from typing import Sequence
 
-from langsmith.resources.annotation_queues import items
-
 from app.services.schema_metadata import TableSchemaMetadata
 
 

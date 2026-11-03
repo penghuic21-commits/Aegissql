@@ -3,3 +3,4 @@ uvicorn[standard]
 langgraph
 sqlglot
 pydantic-settings
+langchain-openai
