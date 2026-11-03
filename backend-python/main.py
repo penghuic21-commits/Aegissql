@@ -2,13 +2,14 @@ import uvicorn
 from fastapi import FastAPI
 
 from app.core.config import settings
-
+from app.api.agent import router as agent_router
 
 app = FastAPI(
     title=settings.app_name,
     description="企业级安全 AI 数据分析平台",
     version="0.1.0",
 )
+app.include_router(agent_router)
 
 
 @app.get("/health")
