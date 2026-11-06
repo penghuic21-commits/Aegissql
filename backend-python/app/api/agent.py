@@ -1,5 +1,8 @@
 import json
+import hmac
 
+from fastapi import Depends, Header, HTTPException
+from app.core.config import settings
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
@@ -9,6 +12,20 @@ from app.schemas.agent import AgentRequest
 
 router = APIRouter(prefix="/api/agent", tags=["智能体"])
 
+
+def verify_internal_token(
+    x_internal_token: str = Header(default=""),
+):
+    expected_token = settings.internal_api_token
+
+    if not expected_token or not hmac.compare_digest(
+        x_internal_token,
+        expected_token,
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="无效的内部服务认证凭证",
+        )
 
 @router.post("/analyze")
 async def analyze(request: AgentRequest):
@@ -26,6 +43,8 @@ async def analyze(request: AgentRequest):
             "retry_count": 0,
             "error_message": "",
             "final_status": "",
+            "tenant_id": request.tenant_id,
+            "table_access_types": request.table_access_types,
         }
 
         try:

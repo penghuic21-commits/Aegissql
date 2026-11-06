@@ -19,4 +19,18 @@ public class DatasourceConfigServiceImpl implements DatasourceConfigService {
         return datasourceConfigMapper.findByTenantAndKey(
                 tenantCode, datasourceKey);
     }
+
+    @Override
+    public boolean isDatasourceAvailable(
+            Long datasourceId,
+            String tenantCode) {
+
+        if (datasourceId == null || datasourceId <= 0
+                || tenantCode == null || tenantCode.isBlank()) {
+            return false;
+        }
+
+        return datasourceConfigMapper
+                .countEnabledByIdAndTenantCode(datasourceId, tenantCode) > 0;
+    }
 }

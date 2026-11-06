@@ -1,4 +1,4 @@
-package com.aegisql.mapper;
+package com.aegissql.mapper;
 
 import com.aegissql.BackendJavaApplication;
 import com.aegissql.mapper.DatasourceConfigMapper;

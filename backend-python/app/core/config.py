@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8000
     log_level: str = "INFO"
+    internal_api_token: str
 
     # 阿里云百炼配置
     dashscope_api_key: str = ""

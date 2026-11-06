@@ -17,3 +17,6 @@ class AgentState(TypedDict):
     error_message: str
 
     final_status: str
+
+    tenant_id: str
+    table_access_types: dict[str, str]

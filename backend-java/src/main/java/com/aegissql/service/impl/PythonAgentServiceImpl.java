@@ -17,6 +17,9 @@ public class PythonAgentServiceImpl implements PythonAgentService {
 
     private final WebClient.Builder webClientBuilder;
 
+    @Value("${aegissql.python.internal-token}")
+    private String internalToken;
+
     @Value("${aegissql.python.base-url:http://localhost:8000}")
     private String baseUrl;
 
@@ -27,6 +30,7 @@ public class PythonAgentServiceImpl implements PythonAgentService {
                 .build()
                 .post()
                 .uri("/api/agent/analyze")
+                .header("X-Internal-Token", internalToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.TEXT_EVENT_STREAM)
                 .bodyValue(request)

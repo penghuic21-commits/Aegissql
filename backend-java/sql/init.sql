@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS aegis_schema_metadata (
                                                      has_tenant_id TINYINT NOT NULL DEFAULT 0
                                                          COMMENT '是否包含部门隔离字段：1是，0否',
 
+                                                     access_type VARCHAR(16) NULL
+                                                         COMMENT '表访问类型：TENANT-租户业务表，GLOBAL-全局公共表',
+
                                                      foreign_key_tables JSON
                                                          COMMENT '关联外键表清单',
 

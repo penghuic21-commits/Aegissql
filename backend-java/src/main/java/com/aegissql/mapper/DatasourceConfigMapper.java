@@ -19,4 +19,16 @@ public interface DatasourceConfigMapper {
             @Param("tenantCode") String tenantCode,
             @Param("datasourceKey") String datasourceKey
     );
+
+    @Select("""
+    SELECT COUNT(1)
+    FROM aegis_datasource_config
+    WHERE id = #{datasourceId}
+      AND tenant_code = #{tenantCode}
+      AND enabled = 1
+""")
+    int countEnabledByIdAndTenantCode(
+            @Param("datasourceId") Long datasourceId,
+            @Param("tenantCode") String tenantCode
+    );
 }
