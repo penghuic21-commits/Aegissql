@@ -42,7 +42,11 @@ public class SecurityConfig {
 
                 // 配置接口访问权限
                 .authorizeExchange(exchange -> exchange
-                        .pathMatchers("/health", "/dev/auth/token").permitAll()
+                        .pathMatchers(
+                                "/health",
+                                "/dev/auth/token",
+                                "/internal/sql/execute"
+                        ).permitAll()
                         .anyExchange().authenticated()
                 )
 

@@ -20,3 +20,9 @@ class AgentState(TypedDict):
 
     tenant_id: str
     table_access_types: dict[str, str]
+
+    table_schemas: list[dict[str, str | None]]
+
+    # SQL 执行相关
+    trace_id: str
+    query_results: list[dict]

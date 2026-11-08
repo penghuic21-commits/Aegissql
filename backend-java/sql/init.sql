@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS aegis_datasource_config (
                                                        encrypted_jdbc_url TEXT NOT NULL
                                                            COMMENT '加密后的只读连接地址',
 
+                                                       encrypted_username TEXT NULL
+                                                           COMMENT '加密后的数据库用户名',
+
+                                                       encrypted_password TEXT NULL
+                                                           COMMENT '加密后的数据库密码',
+
                                                        max_pool_size INT NOT NULL DEFAULT 10
                                                            COMMENT '最大连接池上限',
 

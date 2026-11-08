@@ -1,6 +1,7 @@
 package com.aegissql.controller;
 
 import com.aegissql.dto.PythonAgentRequest;
+import com.aegissql.dto.TableSchemaInfo;
 import com.aegissql.entity.SchemaMetadata;
 import com.aegissql.service.DatasourceConfigService;
 import com.aegissql.service.PythonAgentService;
@@ -18,10 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 
 @RestController
@@ -125,10 +123,27 @@ public class PythonAgentController {
             tableAccessTypes.put(key, accessType);
         }
 
+        // 构建完整表结构列表
+        List<TableSchemaInfo> tableSchemas = new ArrayList<>();
+
+        for (SchemaMetadata metadata : metadataList) {
+            TableSchemaInfo schema = new TableSchemaInfo();
+
+            schema.setTableName(metadata.getTableName());
+            schema.setTableDescription(metadata.getTableDescription());
+            schema.setSchemaDescription(metadata.getSchemaDescription());
+            schema.setForeignKeyTables(metadata.getForeignKeyTables());
+            schema.setDictionaryColumns(metadata.getDictionaryColumns());
+
+            tableSchemas.add(schema);
+        }
+
         // 5. 覆盖客户端传入的租户身份及表访问类型
+        request.setTraceId(UUID.randomUUID().toString());
         request.setTenantId(tenantId);
         request.setTenantCode(tenantCode);
         request.setTableAccessTypes(tableAccessTypes);
+        request.setTableSchemas(tableSchemas);
 
         return pythonAgentService.analyze(request);
     }

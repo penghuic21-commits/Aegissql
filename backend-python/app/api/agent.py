@@ -45,6 +45,12 @@ async def analyze(request: AgentRequest):
             "final_status": "",
             "tenant_id": request.tenant_id,
             "table_access_types": request.table_access_types,
+            "table_schemas": [
+                schema.model_dump()
+                for schema in request.table_schemas
+            ],
+            "trace_id": request.trace_id,
+            "query_results": [],
         }
 
         try:
@@ -53,8 +59,10 @@ async def analyze(request: AgentRequest):
             payload = {
                 "status": result["final_status"],
                 "sessionId": request.session_id,
+                "traceId": request.trace_id,
                 "generatedSql": result["generated_sql"],
                 "securedSql": result["secured_sql"],
+                "queryResults": result["query_results"],
                 "errorMessage": result["error_message"],
             }
 
@@ -67,6 +75,7 @@ async def analyze(request: AgentRequest):
             payload = {
                 "status": "FAILED",
                 "sessionId": request.session_id,
+                "traceId": request.trace_id,
                 "message": str(e),
             }
 
