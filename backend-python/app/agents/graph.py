@@ -14,14 +14,18 @@ def route_after_validation(state: AgentState) -> str:
     return END
 
 def route_after_execution(state: AgentState) -> str:
-    """根据 SQL 执行结果决定是否重试。"""
+    """根据 SQL 执行结果和异常类型决定是否重试。"""
 
     if state["final_status"] == "SUCCESS":
         return END
 
+    retry_count = state.get("retry_count", 0)
+    max_retries = state.get("max_retries", 0)
+
     if (
         state["final_status"] == "EXECUTION_FAILED"
-        and state.get("retry_count", 0) < state.get("max_retries", 0)
+        and state.get("retryable", False)
+        and retry_count < max_retries
     ):
         return "prepare_retry"
 

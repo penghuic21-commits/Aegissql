@@ -1,6 +1,7 @@
 package com.aegissql.service.impl;
 
 import com.aegissql.dto.SqlExecutionRequest;
+import com.aegissql.exception.SqlExecutionException;
 import com.aegissql.service.DatasourceConnectionManager;
 import com.aegissql.service.SqlExecutionService;
 
@@ -77,7 +78,41 @@ public class SqlExecutionServiceImpl implements SqlExecutionService {
             }
 
         } catch (SQLException e) {
-            throw new IllegalStateException("只读 SQL 查询执行失败", e);
+            boolean retryable = isRetryableSqlError(e);
+
+            throw new SqlExecutionException(
+                    "MYSQL_" + e.getErrorCode(),
+                    retryable
+                            ? "SQL 执行失败：" + e.getMessage()
+                            : "数据库执行失败，错误码：" + e.getErrorCode(),
+                    retryable,
+                    e
+            );
         }
+    }
+
+    private boolean isRetryableSqlError(SQLException exception) {
+
+        for (
+                SQLException current = exception;
+                current != null;
+                current = current.getNextException()
+        ) {
+            switch (current.getErrorCode()) {
+                case 1052: // 字段名不明确
+                case 1054: // 未知字段
+                case 1055: // GROUP BY 字段错误
+                case 1064: // SQL 语法错误
+                case 1066: // 表别名重复
+                case 1111: // 聚合函数使用错误
+                case 1146: // 表不存在
+                case 1305: // 函数不存在
+                    return true;
+                default:
+                    break;
+            }
+        }
+
+        return false;
     }
 }

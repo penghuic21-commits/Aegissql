@@ -25,6 +25,11 @@ public class QueryAuditLog {
 
     private String errorMessage;
 
+    /**
+     * 执行错误编码
+     */
+    private String errorCode;
+
     private Integer retryCount;
 
     private String correctionRecords;

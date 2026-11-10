@@ -244,6 +244,10 @@ public class PythonAgentController {
 
             auditLog.setErrorMessage(errorMessage);
 
+            auditLog.setErrorCode(
+                    getJsonText(payload, "errorCode")
+            );
+
             String status = getJsonText(payload, "status");
             auditLog.setFinalStatus(
                     status == null ? "FAILED" : status

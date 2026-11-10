@@ -125,6 +125,12 @@ CREATE TABLE IF NOT EXISTS aegis_query_audit_log (
                                                      secured_sql TEXT
                                                          COMMENT '安检加锁后的SQL',
 
+                                                     error_message TEXT
+                                                         COMMENT '执行错误信息',
+
+                                                     error_code VARCHAR(64)
+                                                         COMMENT '执行错误编码',
+
                                                      retry_count INT NOT NULL DEFAULT 0
                                                          COMMENT '自愈重试次数',
 
@@ -143,8 +149,9 @@ CREATE TABLE IF NOT EXISTS aegis_query_audit_log (
                                                      UNIQUE KEY uk_trace_id (trace_id),
 
                                                      KEY idx_tenant_created (tenant_code, created_at),
+
                                                      KEY idx_final_status (final_status)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci
-    COMMENT='全链路安全与自愈审计表';
+    COMMENT='SQL查询审计日志表';

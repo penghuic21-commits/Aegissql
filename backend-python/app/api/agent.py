@@ -43,6 +43,8 @@ async def analyze(request: AgentRequest):
             "retry_count": 0,
             "max_retries": request.max_retries,
             "error_message": "",
+            "error_code": "",
+            "retryable": False,
             "final_status": "",
             "tenant_id": request.tenant_id,
             "table_access_types": request.table_access_types,
@@ -65,6 +67,7 @@ async def analyze(request: AgentRequest):
                 "securedSql": result["secured_sql"],
                 "selectedTables": result.get("selected_tables", []),
                 "retryCount": result.get("retry_count", 0),
+                "errorCode": result.get("error_code", ""),
                 "queryResults": result["query_results"],
                 "errorMessage": result["error_message"],
             }

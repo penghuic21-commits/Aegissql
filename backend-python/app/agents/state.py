@@ -16,7 +16,8 @@ class AgentState(TypedDict):
     retry_count: int
     max_retries: int
     error_message: str
-
+    error_code: str
+    retryable: bool
     final_status: str
 
     tenant_id: str

@@ -20,6 +20,9 @@
             <if test="errorMessage != null">
                 error_message = #{errorMessage},
             </if>
+            <if test="errorCode != null">
+                error_code = #{errorCode},
+            </if>
             <if test="executionTimeMs != null">
                 execution_time_ms = #{executionTimeMs},
             </if>
