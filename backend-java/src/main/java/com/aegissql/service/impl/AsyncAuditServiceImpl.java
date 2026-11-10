@@ -18,12 +18,26 @@ public class AsyncAuditServiceImpl implements AsyncAuditService {
 
 
     @Override
-    @Async("auditExecutor")
     public void saveAuditLog(QueryAuditLog queryAuditLog) {
-        try{
-            queryAuditLogService.insert(queryAuditLog);
+        int inserted = queryAuditLogService.insert(queryAuditLog);
+
+        if (inserted == 0) {
+            throw new IllegalStateException(
+                    "审计记录初始化失败，traceId: " + queryAuditLog.getTraceId()
+            );
+        }
+    }
+
+    @Override
+    public void updateAuditLog(QueryAuditLog queryAuditLog) {
+        try {
+            int updated = queryAuditLogService.updateByTraceId(queryAuditLog);
+
+            if (updated == 0) {
+                log.warn("未找到对应审计记录，traceId: {}", queryAuditLog.getTraceId());
+            }
         } catch (Exception e) {
-            log.error("异步保存审计日志失败，traceId: {}", queryAuditLog.getTraceId(), e);
+            log.error("异步更新审计日志失败，traceId: {}", queryAuditLog.getTraceId(), e);
         }
     }
 }

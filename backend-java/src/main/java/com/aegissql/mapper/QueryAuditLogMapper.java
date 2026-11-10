@@ -29,5 +29,7 @@ public interface QueryAuditLogMapper {
 """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(QueryAuditLog queryAuditLog);
+
+    int updateByTraceId(QueryAuditLog queryAuditLog);
 }
 

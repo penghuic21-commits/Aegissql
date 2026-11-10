@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     app_port: int = 8000
     log_level: str = "INFO"
     internal_api_token: str
+    java_base_url: str = "http://localhost:8080"
 
     # 阿里云百炼配置
     dashscope_api_key: str = ""

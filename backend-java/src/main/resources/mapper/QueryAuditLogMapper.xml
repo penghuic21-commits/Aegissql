@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.aegissql.mapper.QueryAuditLogMapper">
+
+    <update id="updateByTraceId">
+        UPDATE aegis_query_audit_log
+        <set>
+            <if test="selectedTables != null">
+                selected_tables = #{selectedTables},
+            </if>
+            <if test="originalSql != null">
+                original_sql = #{originalSql},
+            </if>
+            <if test="securedSql != null">
+                secured_sql = #{securedSql},
+            </if>
+            <if test="errorMessage != null">
+                error_message = #{errorMessage},
+            </if>
+            <if test="executionTimeMs != null">
+                execution_time_ms = #{executionTimeMs},
+            </if>
+            <if test="finalStatus != null">
+                final_status = #{finalStatus},
+            </if>
+        </set>
+        WHERE trace_id = #{traceId}
+    </update>
+
+</mapper>

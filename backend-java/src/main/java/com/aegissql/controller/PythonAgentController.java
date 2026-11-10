@@ -2,10 +2,15 @@ package com.aegissql.controller;
 
 import com.aegissql.dto.PythonAgentRequest;
 import com.aegissql.dto.TableSchemaInfo;
+import com.aegissql.entity.QueryAuditLog;
 import com.aegissql.entity.SchemaMetadata;
+import com.aegissql.service.AsyncAuditService;
 import com.aegissql.service.DatasourceConfigService;
 import com.aegissql.service.PythonAgentService;
 import com.aegissql.service.SchemaMetadataService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,7 +23,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 
@@ -32,6 +39,10 @@ public class PythonAgentController {
     private final DatasourceConfigService datasourceConfigService;
 
     private final SchemaMetadataService schemaMetadataService;
+
+    private final AsyncAuditService asyncAuditService;
+
+    private final ObjectMapper objectMapper;
 
     @PostMapping(value = "/analyze", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> analyze(
@@ -145,6 +156,116 @@ public class PythonAgentController {
         request.setTableAccessTypes(tableAccessTypes);
         request.setTableSchemas(tableSchemas);
 
-        return pythonAgentService.analyze(request);
+        // 6. 创建初始审计记录
+        QueryAuditLog auditLog = new QueryAuditLog();
+        auditLog.setTraceId(request.getTraceId());
+        auditLog.setTenantCode(tenantCode);
+        auditLog.setUserAccount(jwt.getSubject());
+        auditLog.setOriginalQuestion(request.getQuestion());
+        auditLog.setRetryCount(0);
+        auditLog.setFinalStatus("PROCESSING");
+        auditLog.setCreatedAt(LocalDateTime.now());
+
+        asyncAuditService.saveAuditLog(auditLog);
+
+        long startTime = System.nanoTime();
+
+        return pythonAgentService.analyze(request)
+                .publishOn(Schedulers.boundedElastic())
+                .doOnNext(event -> {
+                    if (!"result".equals(event.event())
+                            && !"error".equals(event.event())) {
+                        return;
+                    }
+
+                    QueryAuditLog updateLog = buildAuditLog(
+                            event.data(),
+                            request.getTraceId(),
+                            startTime
+                    );
+
+                    asyncAuditService.updateAuditLog(updateLog);
+                })
+                .doOnError(error -> {
+                    QueryAuditLog updateLog = new QueryAuditLog();
+
+                    updateLog.setTraceId(request.getTraceId());
+
+                    updateLog.setExecutionTimeMs(
+                            (System.nanoTime() - startTime) / 1_000_000
+                    );
+
+                    updateLog.setFinalStatus("EXECUTION_FAILED");
+
+                    String errorMessage = error.getMessage();
+
+                    updateLog.setErrorMessage(
+                            errorMessage == null || errorMessage.isBlank()
+                                    ? error.getClass().getSimpleName()
+                                    : errorMessage
+                    );
+
+                    asyncAuditService.updateAuditLog(updateLog);
+                });
+    }
+
+    private QueryAuditLog buildAuditLog(
+            String data,
+            String traceId,
+            long startTime
+    ) {
+        QueryAuditLog auditLog = new QueryAuditLog();
+
+        auditLog.setTraceId(traceId);
+        auditLog.setRetryCount(0);
+        auditLog.setExecutionTimeMs(
+                (System.nanoTime() - startTime) / 1_000_000
+        );
+
+        try {
+            JsonNode payload = objectMapper.readTree(data);
+
+            auditLog.setOriginalSql(
+                    getJsonText(payload, "generatedSql")
+            );
+            auditLog.setSecuredSql(
+                    getJsonText(payload, "securedSql")
+            );
+
+            String errorMessage = getJsonText(payload, "errorMessage");
+
+            // 兼容 Python error 事件中的 message 字段
+            if (errorMessage == null || errorMessage.isBlank()) {
+                errorMessage = getJsonText(payload, "message");
+            }
+
+            auditLog.setErrorMessage(errorMessage);
+
+            String status = getJsonText(payload, "status");
+            auditLog.setFinalStatus(
+                    status == null ? "FAILED" : status
+            );
+
+            JsonNode selectedTables = payload.get("selectedTables");
+
+            auditLog.setSelectedTables(
+                    selectedTables == null || selectedTables.isNull()
+                            ? "[]"
+                            : selectedTables.toString()
+            );
+
+        } catch (JsonProcessingException e) {
+            auditLog.setFinalStatus("FAILED");
+        }
+
+        return auditLog;
+    }
+
+    private String getJsonText(JsonNode payload, String field) {
+        JsonNode value = payload.get(field);
+
+        return value == null || value.isNull()
+                ? null
+                : value.asText();
     }
 }

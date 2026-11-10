@@ -12,7 +12,7 @@ from app.core.sql_guard import (
 def inject_tenant_filter(
     sql: str,
     tenant_id: str,
-    table_access_types: Mapping[str, bool],
+    table_access_types: Mapping[str, str],
     dialect: str = "mysql",
 ) -> str:
     """

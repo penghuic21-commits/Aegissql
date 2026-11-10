@@ -23,6 +23,8 @@ public class QueryAuditLog {
 
     private String securedSql;
 
+    private String errorMessage;
+
     private Integer retryCount;
 
     private String correctionRecords;

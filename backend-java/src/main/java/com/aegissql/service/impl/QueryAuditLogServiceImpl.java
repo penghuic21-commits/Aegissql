@@ -21,4 +21,9 @@ public class QueryAuditLogServiceImpl implements QueryAuditLogService {
     public int insert(QueryAuditLog queryAuditLog) {
         return queryAuditLogMapper.insert(queryAuditLog);
     }
+
+    @Override
+    public int updateByTraceId(QueryAuditLog queryAuditLog) {
+        return queryAuditLogMapper.updateByTraceId(queryAuditLog);
+    }
 }

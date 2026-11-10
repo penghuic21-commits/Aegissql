@@ -62,6 +62,7 @@ async def analyze(request: AgentRequest):
                 "traceId": request.trace_id,
                 "generatedSql": result["generated_sql"],
                 "securedSql": result["secured_sql"],
+                "selectedTables": result.get("selected_tables", []),
                 "queryResults": result["query_results"],
                 "errorMessage": result["error_message"],
             }

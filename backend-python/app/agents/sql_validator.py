@@ -1,3 +1,6 @@
+import sqlglot
+from sqlglot import exp
+
 from app.agents.state import AgentState
 from app.core.sql_guard import SQLGuardError
 from app.core.tenant_guard import inject_tenant_filter
@@ -15,8 +18,15 @@ def validate_sql(state: AgentState) -> dict:
             table_access_types=state.get("table_access_types", {}),
         )
 
+        tree = sqlglot.parse_one(secured_sql, read="mysql")
+
+        selected_tables = list(dict.fromkeys(
+            table.name for table in tree.find_all(exp.Table)
+        ))
+
         return {
             "secured_sql": secured_sql,
+            "selected_tables": selected_tables,
             "error_message": "",
             "final_status": "VALIDATED",
         }
