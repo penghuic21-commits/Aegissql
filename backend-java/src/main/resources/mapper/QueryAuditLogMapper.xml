@@ -26,6 +26,9 @@
             <if test="finalStatus != null">
                 final_status = #{finalStatus},
             </if>
+            <if test="retryCount != null">
+                retry_count = #{retryCount},
+            </if>
         </set>
         WHERE trace_id = #{traceId}
     </update>

@@ -41,6 +41,7 @@ async def analyze(request: AgentRequest):
             "generated_sql": "",
             "secured_sql": "",
             "retry_count": 0,
+            "max_retries": request.max_retries,
             "error_message": "",
             "final_status": "",
             "tenant_id": request.tenant_id,
@@ -63,6 +64,7 @@ async def analyze(request: AgentRequest):
                 "generatedSql": result["generated_sql"],
                 "securedSql": result["secured_sql"],
                 "selectedTables": result.get("selected_tables", []),
+                "retryCount": result.get("retry_count", 0),
                 "queryResults": result["query_results"],
                 "errorMessage": result["error_message"],
             }

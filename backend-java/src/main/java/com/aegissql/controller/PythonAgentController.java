@@ -231,6 +231,9 @@ public class PythonAgentController {
             auditLog.setSecuredSql(
                     getJsonText(payload, "securedSql")
             );
+            auditLog.setRetryCount(
+                    payload.path("retryCount").asInt(0)
+            );
 
             String errorMessage = getJsonText(payload, "errorMessage");
 
