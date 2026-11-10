@@ -13,6 +13,26 @@ def route_after_validation(state: AgentState) -> str:
 
     return END
 
+def route_after_execution(state: AgentState) -> str:
+    """根据 SQL 执行结果决定是否重试。"""
+
+    if state["final_status"] == "SUCCESS":
+        return END
+
+    if (
+        state["final_status"] == "EXECUTION_FAILED"
+        and state.get("retry_count", 0) < state.get("max_retries", 0)
+    ):
+        return "prepare_retry"
+
+    return END
+
+def prepare_retry(state: AgentState) -> dict:
+    """记录一次实际发生的重试。"""
+    return {
+        "retry_count": state.get("retry_count", 0) + 1
+    }
+
 
 def build_agent():
     graph = StateGraph(AgentState)
@@ -20,6 +40,7 @@ def build_agent():
     graph.add_node("generate_sql", generate_sql)
     graph.add_node("validate_sql", validate_sql)
     graph.add_node("execute_sql", execute_sql)
+    graph.add_node("prepare_retry", prepare_retry)
 
     graph.add_edge(START, "generate_sql")
     graph.add_edge("generate_sql", "validate_sql")
@@ -33,7 +54,16 @@ def build_agent():
         },
     )
 
-    graph.add_edge("execute_sql", END)
+    graph.add_conditional_edges(
+        "execute_sql",
+        route_after_execution,
+        {
+            "prepare_retry": "prepare_retry",
+            END: END,
+        },
+    )
+
+    graph.add_edge("prepare_retry", "generate_sql")
 
     return graph.compile()
 

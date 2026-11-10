@@ -4,7 +4,6 @@ from app.services.java_sandbox_client import java_sandbox_client
 
 async def execute_sql(state: AgentState) -> dict:
     """调用 Java 安全沙盒执行经过校验的 SQL。"""
-
     try:
         rows = await java_sandbox_client.execute_sql(
             trace_id=state["trace_id"],

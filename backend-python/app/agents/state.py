@@ -14,6 +14,7 @@ class AgentState(TypedDict):
     secured_sql: str
 
     retry_count: int
+    max_retries: int
     error_message: str
 
     final_status: str
