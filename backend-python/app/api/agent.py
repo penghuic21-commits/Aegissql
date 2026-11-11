@@ -56,6 +56,7 @@ async def analyze(request: AgentRequest):
             "query_results": [],
             "result_row_count": 0,
             "result_warnings": [],
+            "result_explanation": "",
         }
 
         try:
@@ -73,6 +74,7 @@ async def analyze(request: AgentRequest):
                 "queryResults": result["query_results"],
                 "resultRowCount": result.get("result_row_count", 0),
                 "resultWarnings": result.get("result_warnings", []),
+                "resultExplanation": result.get("result_explanation", ""),
                 "errorMessage": result["error_message"],
             }
 

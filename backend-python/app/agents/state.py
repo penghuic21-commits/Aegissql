@@ -32,3 +32,6 @@ class AgentState(TypedDict):
     # 查询结果质量检查
     result_row_count: int
     result_warnings: list[str]
+
+    # 查询结果解释
+    result_explanation: str

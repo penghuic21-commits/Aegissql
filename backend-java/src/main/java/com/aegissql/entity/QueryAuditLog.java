@@ -46,6 +46,11 @@ public class QueryAuditLog {
      */
     private String resultWarnings;
 
+    /**
+     * AI 查询结果解释
+     */
+    private String resultExplanation;
+
     private String finalStatus;
 
     private LocalDateTime createdAt;

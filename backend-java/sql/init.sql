@@ -146,6 +146,9 @@ CREATE TABLE IF NOT EXISTS aegis_query_audit_log (
                                                      result_warnings JSON
                                                          COMMENT '查询结果质量警告',
 
+                                                     result_explanation TEXT
+                                                         COMMENT 'AI查询结果解释',
+
                                                      final_status VARCHAR(32) NOT NULL
                                                          COMMENT '最终状态',
 

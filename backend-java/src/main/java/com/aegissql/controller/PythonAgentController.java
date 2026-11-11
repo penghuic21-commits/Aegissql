@@ -273,6 +273,10 @@ public class PythonAgentController {
                 auditLog.setResultWarnings(resultWarnings.toString());
             }
 
+            auditLog.setResultExplanation(
+                    getJsonText(payload, "resultExplanation")
+            );
+
         } catch (JsonProcessingException e) {
             auditLog.setFinalStatus("FAILED");
         }

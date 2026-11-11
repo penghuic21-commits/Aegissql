@@ -32,6 +32,9 @@
             <if test="resultWarnings != null">
                 result_warnings = #{resultWarnings},
             </if>
+            <if test="resultExplanation != null">
+                result_explanation = #{resultExplanation},
+            </if>
             <if test="finalStatus != null">
                 final_status = #{finalStatus},
             </if>
