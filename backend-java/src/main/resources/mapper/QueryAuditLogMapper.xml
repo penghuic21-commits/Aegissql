@@ -26,6 +26,12 @@
             <if test="executionTimeMs != null">
                 execution_time_ms = #{executionTimeMs},
             </if>
+            <if test="resultRowCount != null">
+                result_row_count = #{resultRowCount},
+            </if>
+            <if test="resultWarnings != null">
+                result_warnings = #{resultWarnings},
+            </if>
             <if test="finalStatus != null">
                 final_status = #{finalStatus},
             </if>

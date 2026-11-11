@@ -140,6 +140,12 @@ CREATE TABLE IF NOT EXISTS aegis_query_audit_log (
                                                      execution_time_ms BIGINT
                                                          COMMENT '沙盒执行耗时，单位毫秒',
 
+                                                     result_row_count INT
+                                                         COMMENT '查询结果行数',
+
+                                                     result_warnings JSON
+                                                         COMMENT '查询结果质量警告',
+
                                                      final_status VARCHAR(32) NOT NULL
                                                          COMMENT '最终状态',
 

@@ -36,6 +36,16 @@ public class QueryAuditLog {
 
     private Long executionTimeMs;
 
+    /**
+     * 查询结果行数
+     */
+    private Integer resultRowCount;
+
+    /**
+     * 查询结果质量警告（JSON 格式）
+     */
+    private String resultWarnings;
+
     private String finalStatus;
 
     private LocalDateTime createdAt;

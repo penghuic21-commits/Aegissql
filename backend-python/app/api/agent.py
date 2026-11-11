@@ -54,6 +54,8 @@ async def analyze(request: AgentRequest):
             ],
             "trace_id": request.trace_id,
             "query_results": [],
+            "result_row_count": 0,
+            "result_warnings": [],
         }
 
         try:
@@ -69,6 +71,8 @@ async def analyze(request: AgentRequest):
                 "retryCount": result.get("retry_count", 0),
                 "errorCode": result.get("error_code", ""),
                 "queryResults": result["query_results"],
+                "resultRowCount": result.get("result_row_count", 0),
+                "resultWarnings": result.get("result_warnings", []),
                 "errorMessage": result["error_message"],
             }
 

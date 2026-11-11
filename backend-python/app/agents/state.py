@@ -28,3 +28,7 @@ class AgentState(TypedDict):
     # SQL 执行相关
     trace_id: str
     query_results: list[dict]
+
+    # 查询结果质量检查
+    result_row_count: int
+    result_warnings: list[str]

@@ -261,6 +261,18 @@ public class PythonAgentController {
                             : selectedTables.toString()
             );
 
+            JsonNode resultRowCount = payload.get("resultRowCount");
+
+            if (resultRowCount != null && !resultRowCount.isNull()) {
+                auditLog.setResultRowCount(resultRowCount.asInt());
+            }
+
+            JsonNode resultWarnings = payload.get("resultWarnings");
+
+            if (resultWarnings != null && !resultWarnings.isNull()) {
+                auditLog.setResultWarnings(resultWarnings.toString());
+            }
+
         } catch (JsonProcessingException e) {
             auditLog.setFinalStatus("FAILED");
         }
