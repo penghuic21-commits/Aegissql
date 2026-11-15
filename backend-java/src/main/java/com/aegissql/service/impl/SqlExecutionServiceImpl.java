@@ -67,7 +67,19 @@ public class SqlExecutionServiceImpl implements SqlExecutionService {
 
                         for (int i = 1; i <= columnCount; i++) {
                             String columnName = metaData.getColumnLabel(i);
-                            row.put(columnName, resultSet.getObject(i));
+
+                            if (columnName == null || columnName.isBlank()) {
+                                columnName = "column_" + i;
+                            }
+
+                            String uniqueColumnName = columnName;
+                            int suffix = 2;
+
+                            while (row.containsKey(uniqueColumnName)) {
+                                uniqueColumnName = columnName + "_" + suffix++;
+                            }
+
+                            row.put(uniqueColumnName, resultSet.getObject(i));
                         }
 
                         rows.add(row);
