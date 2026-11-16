@@ -1,6 +1,7 @@
 package com.aegissql.config;
 
 import java.util.Base64;
+import java.util.List;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -8,6 +9,9 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
@@ -22,6 +26,13 @@ import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+import org.springframework.web.reactive.function.server.RequestPredicates;
+import org.springframework.web.reactive.function.server.RouterFunction;
+import org.springframework.web.reactive.function.server.RouterFunctions;
+import org.springframework.web.reactive.function.server.ServerResponse;
 
 @Configuration
 @EnableWebFluxSecurity
@@ -32,6 +43,9 @@ public class SecurityConfig {
             ServerHttpSecurity http) {
 
         return http
+                // 启用 CORS 跨域支持，方便独立前端页面或本地静态服务器联调
+                .cors(Customizer.withDefaults())
+
                 // API 使用 Bearer Token，不使用 CSRF 防护机制
                 .csrf(csrf -> csrf.disable())
 
@@ -40,12 +54,19 @@ public class SecurityConfig {
                         NoOpServerSecurityContextRepository.getInstance()
                 )
 
-                // 配置接口访问权限
+                // 配置接口与静态页面访问权限
                 .authorizeExchange(exchange -> exchange
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers(
                                 "/health",
                                 "/dev/auth/token",
-                                "/internal/sql/execute"
+                                "/internal/sql/execute",
+                                "/",
+                                "/index.html",
+                                "/styles.css",
+                                "/app.js",
+                                "/favicon.ico",
+                                "/static/**"
                         ).permitAll()
                         .anyExchange().authenticated()
                 )
@@ -56,6 +77,38 @@ public class SecurityConfig {
                 )
 
                 .build();
+    }
+
+    /**
+     * 配置 WebFlux 跨域策略，允许独立前端页面通过 Bearer Token 访问后端接口。
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.addAllowedOriginPattern("*");
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setExposedHeaders(List.of("*"));
+        // 使用 Authorization Bearer 请求头鉴权，无需携带 Cookie
+        configuration.setAllowCredentials(false);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
+    /**
+     * 将根路径请求直接映射至内置前端工作台页面。
+     */
+    @Bean
+    public RouterFunction<ServerResponse> indexRouter() {
+        ClassPathResource indexPage = new ClassPathResource("static/index.html");
+        return RouterFunctions.route(
+                RequestPredicates.GET("/"),
+                request -> ServerResponse.ok()
+                        .contentType(MediaType.TEXT_HTML)
+                        .bodyValue(indexPage)
+        );
     }
 
     @Bean

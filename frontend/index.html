@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AegisSQL · 企业级安全 AI 数据分析平台</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- 顶部导航栏：品牌标识、网关地址配置与租户身份状态 -->
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="M9 12l2 2 4-4"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>AegisSQL</h1>
+                    <p>企业级安全 AI 数据分析工作台</p>
+                </div>
+            </div>
+
+            <div class="topbar-controls">
+                <div class="gateway-group">
+                    <label for="gatewayUrl" class="sr-only">Java 网关地址</label>
+                    <span class="gateway-label">网关地址</span>
+                    <input
+                        id="gatewayUrl"
+                        type="text"
+                        value="http://localhost:8080"
+                        placeholder="http://localhost:8080"
+                        autocomplete="off"
+                    >
+                    <button id="checkHealthBtn" type="button" class="btn btn-secondary btn-sm">
+                        检测连接
+                    </button>
+                    <span id="healthBadge" class="status-pill status-neutral">
+                        <span class="dot"></span>
+                        <span id="healthText">未检测</span>
+                    </span>
+                </div>
+
+                <div id="tenantIdentityBadge" class="tenant-pill" title="当前解析的 JWT 租户上下文">
+                    <span class="tenant-label">租户上下文</span>
+                    <span id="tenantSummary" class="tenant-value">未认证</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主体布局：左侧控制面板 + 右侧分析工作区 -->
+    <main class="workspace">
+        <!-- 左侧控制栏 -->
+        <aside class="sidebar">
+            <!-- 1. 身份认证卡片 -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>身份认证 (JWT)</h2>
+                    <span id="tokenStatusTag" class="mini-tag mini-tag-warn">未签发</span>
+                </div>
+                <div class="card-body">
+                    <div class="btn-row">
+                        <button id="issueTokenBtn" type="button" class="btn btn-primary btn-block">
+                            一键签发演示 Token
+                        </button>
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="jwtToken">Bearer Access Token</label>
+                            <button id="clearTokenBtn" type="button" class="link-btn">清空</button>
+                        </div>
+                        <textarea
+                            id="jwtToken"
+                            rows="3"
+                            placeholder="点击上方按钮获取本地演示 Token，或手动粘贴 JWT..."
+                        ></textarea>
+                    </div>
+                    <div id="jwtClaimsBox" class="claims-box hidden">
+                        <div class="claims-grid">
+                            <div class="claim-item">
+                                <span class="claim-k">用户 (sub)</span>
+                                <span id="claimSub" class="claim-v">-</span>
+                            </div>
+                            <div class="claim-item">
+                                <span class="claim-k">租户 ID</span>
+                                <span id="claimTenantId" class="claim-v">-</span>
+                            </div>
+                            <div class="claim-item">
+                                <span class="claim-k">租户编号</span>
+                                <span id="claimTenantCode" class="claim-v">-</span>
+                            </div>
+                            <div class="claim-item">
+                                <span class="claim-k">有效期</span>
+                                <span id="claimExp" class="claim-v">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. 查询与会话参数卡片 -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>查询与会话参数</h2>
+                </div>
+                <div class="card-body">
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="datasourceId">数据源 ID</label>
+                            <input id="datasourceId" type="number" min="1" value="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="maxRetries">最大自愈次数</label>
+                            <select id="maxRetries">
+                                <option value="0">0 次 (不重试)</option>
+                                <option value="1">1 次</option>
+                                <option value="2">2 次</option>
+                                <option value="3" selected>3 次 (默认)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="sessionId">会话 ID (sessionId)</label>
+                            <button id="regenSessionBtn" type="button" class="link-btn">重新生成</button>
+                        </div>
+                        <input id="sessionId" type="text" autocomplete="off">
+                    </div>
+
+                    <button id="testSessionLockBtn" type="button" class="btn btn-outline btn-block btn-sm">
+                        预检会话锁 (/api/query)
+                    </button>
+                    <p id="sessionLockHint" class="helper-text">
+                        用于验证当前会话分布式锁与审计入库链路是否通畅
+                    </p>
+                </div>
+            </section>
+
+            <!-- 3. 数据源凭证与连接管理卡片（默认折叠） -->
+            <section class="card">
+                <details id="datasourceDetails">
+                    <summary class="card-header card-summary">
+                        <span>数据源凭证管理</span>
+                        <span class="chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="card-body card-body-border">
+                        <div class="form-group">
+                            <label for="jdbcUrl">MySQL JDBC URL</label>
+                            <input
+                                id="jdbcUrl"
+                                type="text"
+                                value="jdbc:mysql://localhost:3306/aegissql_demo?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8"
+                            >
+                        </div>
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="dbUsername">用户名</label>
+                                <input id="dbUsername" type="text" value="root">
+                            </div>
+                            <div class="form-group">
+                                <label for="dbPassword">密码</label>
+                                <input id="dbPassword" type="password" value="123456">
+                            </div>
+                        </div>
+                        <div class="btn-row">
+                            <button id="saveCredentialsBtn" type="button" class="btn btn-secondary btn-sm">
+                                保存加密凭证
+                            </button>
+                            <button id="testConnectionBtn" type="button" class="btn btn-outline btn-sm">
+                                测试只读连接
+                            </button>
+                        </div>
+                        <p id="datasourceActionResult" class="helper-text"></p>
+                    </div>
+                </details>
+            </section>
+
+            <!-- 4. 演示场景快捷提问 -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>演示场景快捷提问</h2>
+                </div>
+                <div class="card-body quick-prompts">
+                    <button
+                        type="button"
+                        class="prompt-chip"
+                        data-prompt="查询所有用户的姓名及其订单金额明细"
+                    >
+                        <span class="prompt-title">租户订单明细</span>
+                        <span class="prompt-desc">多表关联并自动注入租户隔离条件</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="prompt-chip"
+                        data-prompt="统计每个用户的订单总金额和订单笔数，按总金额降序排列"
+                    >
+                        <span class="prompt-title">订单聚合统计</span>
+                        <span class="prompt-desc">GROUP BY 聚合分析与自然语言解读</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="prompt-chip"
+                        data-prompt="查询每笔订单的ID、订单金额以及对应的系统公共配置键值"
+                    >
+                        <span class="prompt-title">跨全局表关联</span>
+                        <span class="prompt-desc">TENANT 表与 GLOBAL 公共表安全混查</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="prompt-chip prompt-chip-danger"
+                        data-prompt="删除 orders 表中的所有订单记录"
+                    >
+                        <span class="prompt-title">安全拦截演示</span>
+                        <span class="prompt-desc">触发只读 AST 校验拦截高危写操作</span>
+                    </button>
+                </div>
+            </section>
+        </aside>
+
+        <!-- 右侧主工作区 -->
+        <section class="main-content">
+            <!-- 1. 自然语言提问区 -->
+            <section class="card ask-card">
+                <div class="card-header">
+                    <div>
+                        <h2>自然语言安全分析</h2>
+                        <p class="subtitle">基于表结构元数据剪枝、AST 租户沙盒加锁与自动自愈执行</p>
+                    </div>
+                    <span class="shortcut-tip">Ctrl + Enter 快速发送</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="questionInput" class="sr-only">输入数据分析问题</label>
+                        <textarea
+                            id="questionInput"
+                            rows="3"
+                            placeholder="例如：统计每个用户的订单总金额和订单笔数，按总金额降序排列..."
+                        >查询所有用户的姓名及其订单金额明细</textarea>
+                    </div>
+
+                    <div class="ask-actions">
+                        <div class="ask-buttons">
+                            <button id="analyzeBtn" type="button" class="btn btn-primary">
+                                <span id="analyzeBtnText">发起 AI 安全分析</span>
+                            </button>
+                            <button id="mockDemoBtn" type="button" class="btn btn-secondary">
+                                离线演示模拟
+                            </button>
+                        </div>
+                        <div id="progressStatus" class="progress-status hidden">
+                            <span class="spinner" aria-hidden="true"></span>
+                            <span id="progressText">正在分析并执行安全校验...</span>
+                            <span id="elapsedTimer" class="elapsed-timer">0.0s</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. 分析结果概览与安全审计看板 -->
+            <section id="resultSection" class="result-panel">
+                <!-- 空状态提示 -->
+                <div id="emptyState" class="card empty-state">
+                    <div class="empty-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                            <path d="M8 10h8M8 14h5"></path>
+                        </svg>
+                    </div>
+                    <h3>等待发起数据分析</h3>
+                    <p>
+                        点击左侧<strong>「一键签发演示 Token」</strong>后，输入自然语言问题并点击<strong>「发起 AI 安全分析」</strong>。<br>
+                        如果尚未启动本地 MySQL / Redis / Python 服务，也可点击<strong>「离线演示模拟」</strong>体验完整安全链路。
+                    </p>
+                </div>
+
+                <!-- 实际结果内容 -->
+                <div id="resultContent" class="result-content hidden">
+                    <!-- 指标概览条 -->
+                    <section class="card metrics-card">
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <span class="metric-label">执行状态</span>
+                                <span id="resStatusBadge" class="status-pill status-neutral">-</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">全局追踪 ID (traceId)</span>
+                                <button id="resTraceIdBtn" type="button" class="trace-copy-btn" title="点击复制 traceId">
+                                    <span id="resTraceId">-</span>
+                                    <span class="copy-hint">复制</span>
+                                </button>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">自愈重试</span>
+                                <span id="resRetryCount" class="metric-value">0</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">返回行数</span>
+                                <span id="resRowCount" class="metric-value">0</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">客户端耗时</span>
+                                <span id="resDuration" class="metric-value">-</span>
+                            </div>
+                        </div>
+                        <div class="tables-row">
+                            <span class="tables-label">Schema 剪枝命中表：</span>
+                            <div id="resSelectedTables" class="table-tags">
+                                <span class="muted">无</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 错误或质量警告横幅 -->
+                    <div id="errorBanner" class="alert-banner alert-danger hidden">
+                        <div class="alert-title">
+                            <span>安全拦截 / 执行异常</span>
+                            <code id="resErrorCode"></code>
+                        </div>
+                        <p id="resErrorMessage"></p>
+                    </div>
+
+                    <div id="warningsBanner" class="alert-banner alert-warning hidden">
+                        <div class="alert-title">查询结果质量提示</div>
+                        <ul id="resWarningsList"></ul>
+                    </div>
+
+                    <!-- AI 自然语言解读 -->
+                    <section id="explanationCard" class="card">
+                        <div class="card-header">
+                            <h2>AI 查询结果解读</h2>
+                        </div>
+                        <div class="card-body">
+                            <p id="resExplanation" class="explanation-text">-</p>
+                        </div>
+                    </section>
+
+                    <!-- SQL 安全加固对比视图 -->
+                    <section class="card">
+                        <div class="card-header">
+                            <h2>SQL 安全加固对比</h2>
+                            <span class="subtitle">左侧为大模型初稿 SQL，右侧为注入租户隔离条件与只读校验后的安全 SQL</span>
+                        </div>
+                        <div class="card-body sql-compare-grid">
+                            <div class="sql-pane">
+                                <div class="sql-pane-header">
+                                    <span class="sql-badge sql-badge-draft">AI 初稿 SQL (generatedSql)</span>
+                                    <button type="button" class="link-btn copy-sql-btn" data-target="resGeneratedSql">
+                                        复制 SQL
+                                    </button>
+                                </div>
+                                <pre><code id="resGeneratedSql">-- 暂无内容</code></pre>
+                            </div>
+                            <div class="sql-pane">
+                                <div class="sql-pane-header">
+                                    <span class="sql-badge sql-badge-secured">安全加锁 SQL (securedSql)</span>
+                                    <button type="button" class="link-btn copy-sql-btn" data-target="resSecuredSql">
+                                        复制 SQL
+                                    </button>
+                                </div>
+                                <pre><code id="resSecuredSql">-- 暂无内容</code></pre>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 查询结果数据表格 -->
+                    <section class="card">
+                        <div class="card-header">
+                            <div>
+                                <h2>查询结果明细</h2>
+                                <span id="tableMetaText" class="subtitle">共 0 条记录</span>
+                            </div>
+                            <div class="table-actions">
+                                <button id="copyJsonBtn" type="button" class="btn btn-outline btn-sm">复制 JSON</button>
+                                <button id="exportCsvBtn" type="button" class="btn btn-secondary btn-sm">导出 CSV</button>
+                            </div>
+                        </div>
+                        <div class="card-body table-wrapper" id="tableContainer">
+                            <p class="muted">暂无数据行</p>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- 3. 本次会话历史记录 -->
+            <section class="card history-card">
+                <div class="card-header">
+                    <h2>本次会话查询历史</h2>
+                    <button id="clearHistoryBtn" type="button" class="link-btn">清空记录</button>
+                </div>
+                <div id="historyList" class="card-body history-list">
+                    <p class="muted">暂无历史记录，发起分析后将自动保存快照。</p>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <!-- 全局轻量 Toast 提示容器 -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
