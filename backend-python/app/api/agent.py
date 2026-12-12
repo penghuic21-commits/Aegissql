@@ -27,7 +27,7 @@ def verify_internal_token(
             detail="无效的内部服务认证凭证",
         )
 
-@router.post("/analyze")
+@router.post("/analyze", dependencies=[Depends(verify_internal_token)])
 async def analyze(request: AgentRequest):
     """调用 LangGraph 智能体并通过 SSE 返回结果。"""
 

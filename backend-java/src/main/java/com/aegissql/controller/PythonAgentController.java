@@ -11,6 +11,7 @@ import com.aegissql.service.SchemaMetadataService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -47,7 +48,7 @@ public class PythonAgentController {
     @PostMapping(value = "/analyze", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> analyze(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestBody PythonAgentRequest request) {
+            @Valid @RequestBody PythonAgentRequest request) {
 
         // 1. 从 JWT 获取可信租户身份
         String tenantId = jwt.getClaimAsString("tenant_id");

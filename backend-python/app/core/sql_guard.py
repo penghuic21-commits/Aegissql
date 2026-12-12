@@ -244,8 +244,8 @@ def validate_readonly_query(
                 "禁止调用带数据库限定名的 SQL 函数"
             )
 
-        # 检查函数黑名单和白名单
-        if isinstance(node, exp.Func):
+        # 检查函数黑名单和白名单（sqlglot 30.x 中 exp.And/exp.Or 等逻辑连接符继承自 exp.Func，需排除避免误杀多条件查询）
+        if isinstance(node, exp.Func) and not isinstance(node, exp.Connector):
 
             if isinstance(node, exp.Anonymous):
                 function_name = node.name.upper()

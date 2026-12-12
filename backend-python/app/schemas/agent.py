@@ -23,11 +23,11 @@ class TableSchemaInfo(BaseModel):
 class AgentRequest(BaseModel):
     """java网关传递给python智能体的请求参数"""
 
-    session_id: str = Field(alias="sessionId")
+    session_id: str = Field(alias="sessionId", min_length=1, max_length=128)
     trace_id: str = Field(alias="traceId", min_length=1)
     tenant_code: str = Field(alias="tenantCode")
     datasource_id: int = Field(alias="datasourceId", gt=0)
-    question: str = Field(min_length=1)
+    question: str = Field(min_length=1, max_length=2000)
     max_retries: int = Field(default=3, alias="maxRetries", ge=0, le=3)
     tenant_id: str = Field(alias="tenantId", min_length=1)
     table_access_types: dict[str, Literal["TENANT", "GLOBAL"]] = Field(
