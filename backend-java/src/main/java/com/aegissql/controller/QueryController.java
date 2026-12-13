@@ -45,6 +45,7 @@ public class QueryController {
                 auditLog.setTraceId(traceId);
                 auditLog.setTenantCode(request.getTenantCode());
                 auditLog.setOriginalQuestion(request.getQuestion());
+                auditLog.setRetryCount(0);
                 auditLog.setFinalStatus("PROCESSING");
                 auditLog.setCreatedAt(LocalDateTime.now());
 

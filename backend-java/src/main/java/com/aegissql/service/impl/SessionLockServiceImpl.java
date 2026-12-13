@@ -2,6 +2,7 @@ package com.aegissql.service.impl;
 
 import com.aegissql.service.SessionLockService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SessionLockServiceImpl implements SessionLockService {
 
     private final RedissonClient redissonClient;
@@ -38,8 +40,11 @@ public class SessionLockServiceImpl implements SessionLockService {
     public void unlock(String sessionId) {
         RLock lock = redissonClient.getLock(LOCK_PREFIX + sessionId);
 
-        if (lock.isHeldByCurrentThread()) {
+        try {
+            // 直接释放锁，由 Redisson 底层 Lua 脚本原子校验线程归属，避免 isHeldByCurrentThread() 触发冗余 Redis 网络往返
             lock.unlock();
+        } catch (IllegalMonitorStateException e) {
+            log.debug("会话锁已过期或非当前线程持有，跳过释放，sessionId: {}", sessionId);
         }
     }
 }
